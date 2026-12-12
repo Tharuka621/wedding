@@ -108,7 +108,13 @@ try {
   await copy('template settings', all('SELECT * FROM template_settings'), 'template_settings');
   await copy('designs', all('SELECT * FROM custom_templates'), 'custom_templates');
   await copy('design files', all('SELECT * FROM custom_template_assets'), 'custom_template_assets');
-  await copy('songs', all('SELECT * FROM invitation_music'), 'invitation_music');
+  // Songs over the 4 MB limit cannot be stored (TiDB rows max 6 MB) or played on Vercel (4.5 MB responses).
+  const songs = all('SELECT * FROM invitation_music');
+  const tooLarge = songs.filter((song) => Number(song.size) > 4 * 1024 * 1024);
+  await copy('songs', songs.filter((song) => !tooLarge.includes(song)), 'invitation_music');
+  for (const song of tooLarge) {
+    console.log(`  ! skipped song "${song.name}" (${(Number(song.size) / 1048576).toFixed(1)} MB, over 4 MB). Re-upload a smaller version in the invitation editor.`);
+  }
   if (tableExists('phone_otp_issues')) await copy('phone codes', all('SELECT * FROM phone_otp_issues'), 'phone_otp_issues');
   await copy('payments', old.payments, 'payments');
   await copy('payment archive', old.archive, 'payment_archive');
