@@ -1,9 +1,10 @@
 'use client';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { HARDCODED_TEMPLATES, loadState } from '@/lib/mock-data';
 import { getTemplate } from '@/components/templates/registry';
+import { TemplatePreviewDialog } from '@/components/templates/template-live-preview';
 import { MyInvitationsRow } from './my-invitations-row';
 const CATEGORY_ROWS = [
     { key: 'all', title: 'All', icon: '♡' },
@@ -28,6 +29,8 @@ function TemplateCover({ template }) {
 export function DashboardHome() {
     var _a;
     const [templates, setTemplates] = useState([]);
+    const [previewing, setPreviewing] = useState(null);
+    const closePreview = useCallback(() => setPreviewing(null), []);
     const [category, setCategory] = useState('all');
     const [loading, setLoading] = useState(true);
     const search = (_a = useSearchParams().get('q')) !== null && _a !== void 0 ? _a : '';
@@ -75,9 +78,10 @@ export function DashboardHome() {
         <MyInvitationsRow />
         <section className="iv-dashboard-template-section" aria-label="Explore templates">
           <div className="mb-4 flex items-end justify-between"><div><h2 className="font-serif text-2xl font-semibold text-[var(--iv-deep)]">Explore Templates</h2><div className="mt-3 flex flex-wrap gap-2">{CATEGORY_ROWS.map(({ key, title, icon }) => <button type="button" key={key} onClick={() => setCategory(key)} className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${category === key ? 'bg-[var(--iv-maroon)] text-white' : 'bg-white/70 text-[var(--iv-deep)] hover:bg-white'}`}><span className="mr-1">{icon}</span>{title}</button>)}</div></div><button type="button" className="hidden rounded-full border border-[var(--iv-gold-soft)] px-4 py-2 text-xs text-[var(--iv-deep)] sm:block">⌄ Most Popular</button></div>
-          {loading ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{Array.from({ length: 10 }).map((_, index) => <div key={index} className="aspect-[.82] animate-pulse rounded-xl bg-white/70"/>)}</div> : filteredTemplates.length === 0 ? <p className="py-12 text-center text-sm text-[var(--iv-muted)]">No templates match “{search}”. Try another search.</p> : <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{filteredTemplates.map((template) => <Link key={template.id} href={`/templates/${template.id}`} className="iv-dashboard-template-card group overflow-hidden rounded-xl bg-white shadow-sm"><div className="relative aspect-[.82] overflow-hidden" style={{ background: template.bgColor }}><TemplateCover template={template}/><span className="absolute right-2 top-2 z-10 grid h-7 w-7 place-items-center rounded-full bg-white/85 text-sm text-[var(--iv-maroon)]">♡</span></div><p className="px-2 py-3 text-center font-serif text-sm text-[var(--iv-deep)]">{template.name}</p></Link>)}</div>}
+          {loading ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{Array.from({ length: 10 }).map((_, index) => <div key={index} className="aspect-[.82] animate-pulse rounded-xl bg-white/70"/>)}</div> : filteredTemplates.length === 0 ? <p className="py-12 text-center text-sm text-[var(--iv-muted)]">No templates match “{search}”. Try another search.</p> : <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{filteredTemplates.map((template) => <div key={template.id} className="relative"><Link href={`/templates/${template.id}`} className="iv-dashboard-template-card group block overflow-hidden rounded-xl bg-white shadow-sm"><div className="relative aspect-[.82] overflow-hidden" style={{ background: template.bgColor }}><TemplateCover template={template}/><span className="absolute right-2 top-2 z-10 grid h-7 w-7 place-items-center rounded-full bg-white/85 text-sm text-[var(--iv-maroon)]">♡</span></div><p className="px-2 py-3 text-center font-serif text-sm text-[var(--iv-deep)]">{template.name}</p></Link><button type="button" onClick={() => setPreviewing(template)} aria-label={`Preview ${template.name}`} className="absolute left-2 top-2 z-10 rounded-full bg-[var(--iv-deep)]/85 px-3 py-1.5 text-xs font-semibold text-white shadow hover:bg-[var(--iv-deep)]">Preview</button></div>)}</div>}
           <div className="mt-6 text-center"><Link href="/#templates" className="inline-flex rounded-full border border-[var(--iv-maroon)] px-5 py-2 text-xs font-medium text-[var(--iv-maroon)]">View All Templates →</Link></div>
         </section>
       </div>
+      {previewing && <TemplatePreviewDialog template={previewing} onClose={closePreview}/>}
     </main>);
 }

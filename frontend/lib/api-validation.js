@@ -1,5 +1,6 @@
 import { GOLDEN_PHOTO_SLOTS } from './wedding-golden';
 import { MUSIC_URL_PATTERN } from './music';
+import { validateWhatsappMessages } from './whatsapp-messages';
 export function isRecord(value) {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -115,6 +116,8 @@ export function validateInvitationCustomData(value) {
                 return false;
         }
     }
+    if (value.whatsappMessages !== undefined && !validateWhatsappMessages(value.whatsappMessages))
+        return false;
     if (value.music !== undefined) {
         if (!isRecord(value.music) || typeof value.music.url !== 'string' || !MUSIC_URL_PATTERN.test(value.music.url) || !text(value.music.name, 200))
             return false;

@@ -26,13 +26,21 @@ export function InvitationMusic({ src, title, playLabel = 'Play music', pauseLab
             start();
             remove();
         };
+        // A tap inside the invitation design (such as on its envelope seal) arrives as this event from its frame.
+        const frameInteraction = () => {
+            if (stoppedByGuest.current || !element.paused)
+                return;
+            element.play().then(remove).catch(() => { });
+        };
         const remove = () => {
             document.removeEventListener('pointerdown', firstInteraction, true);
             document.removeEventListener('keydown', firstInteraction, true);
+            window.removeEventListener('invitation-interaction', frameInteraction);
         };
         element.play().then(remove).catch(() => {
             document.addEventListener('pointerdown', firstInteraction, true);
             document.addEventListener('keydown', firstInteraction, true);
+            window.addEventListener('invitation-interaction', frameInteraction);
         });
         return () => { remove(); element.pause(); };
     }, [src, autoStart]);

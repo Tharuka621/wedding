@@ -53,6 +53,9 @@ export function CustomTemplateFrame({ templateId, displayMode, onPhotoChange, on
       if (type === 'invitation-frame-height') {
         const next = Number(event.data.height);
         if (Number.isFinite(next)) setHeight(Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, next)));
+      } else if (type === 'invitation-interaction') {
+        // Taps inside the frame don't reach this page, so pass them on: the music player starts on a guest's first tap.
+        window.dispatchEvent(new Event('invitation-interaction'));
       } else if (type === 'invitation-open-rsvp') {
         onOpenRsvp?.();
       } else if (type === 'invitation-settings') {

@@ -3,6 +3,7 @@ import { apiErrorResponse } from '@/lib/api-errors';
 import { isAuthFailure, requireInvitationOwner } from '@/lib/api-auth';
 import { isRecord, validateInvitationCustomData } from '@/lib/api-validation';
 import { getPayment } from '@/lib/server/payments';
+import { validateWhatsappMessages } from '@/lib/whatsapp-messages';
 export async function GET(_request, { params }) {
     try {
         const { id } = await params;
@@ -35,10 +36,17 @@ export async function PATCH(request, { params }) {
             ('status' in body && !['draft', 'published', 'archived'].includes(String(body.status))) ||
             ('slug' in body && body.slug !== null && (typeof body.slug !== 'string' || body.slug.length > 200)) ||
             ('customData' in body && !validateInvitationCustomData(body.customData)) ||
+            ('whatsappMessages' in body && !validateWhatsappMessages(body.whatsappMessages)) ||
             ('userId' in body && body.userId !== owner.id)) {
             return Response.json({ error: 'Invalid invitation update. Check field types and maximum lengths.' }, { status: 400 });
         }
         const patch = Object.fromEntries(['title', 'templateId', 'type', 'status', 'slug', 'customData'].filter((key) => key in body).map((key) => [key, body[key]]));
+        // The WhatsApp wording is saved on its own, so the owner doesn't resend the whole invitation and its photos.
+        if ('whatsappMessages' in body) {
+            const current = await dbAdapter.getInvitation(id);
+            const customData = patch.customData ?? current?.customData ?? {};
+            patch.customData = { ...customData, whatsappMessages: { ...customData.whatsappMessages, ...body.whatsappMessages } };
+        }
         const updated = await dbAdapter.updateInvitation(id, patch);
         return updated ? Response.json(updated) : Response.json({ error: 'Invitation not found.' }, { status: 404 });
     }

@@ -3,6 +3,7 @@ import Papa from 'papaparse';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { addGuest, addGuests, deleteGuest, getCommonInvitationUrl, getGuestInvitationUrl, normalizeSriLankanPhone, revokeGuestLink, updateGuest, updateInvitation } from '@/lib/invitations';
 import { getInvitationPackage } from '@/lib/packages';
+import { DEFAULT_WHATSAPP_MESSAGES, MAX_WHATSAPP_MESSAGE_LENGTH, WHATSAPP_PLACEHOLDERS, fillWhatsappMessage, savedWhatsappMessage } from '@/lib/whatsapp-messages';
 import { uploadInvitationPhoto } from '@/lib/storage';
 // Slip photos are resized before upload so they fit the server's 4.5 MB request limit.
 const SLIP_PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -30,6 +31,10 @@ export function InvitationManagement({ invitation, guests, onGuestsChange, onInv
     const [editing, setEditing] = useState(null);
     const [queue, setQueue] = useState(null);
     const [queueIndex, setQueueIndex] = useState(0);
+    // Before a bulk send, the owner checks or rewords the message: { kind: 'invite' | 'reminder', list }.
+    const [composer, setComposer] = useState(null);
+    const [draft, setDraft] = useState('');
+    const [savingMessage, setSavingMessage] = useState(false);
     const [notice, setNotice] = useState('');
     const [publishing, setPublishing] = useState(false);
     const [paymentOpen, setPaymentOpen] = useState(false);
@@ -144,12 +149,43 @@ export function InvitationManagement({ invitation, guests, onGuestsChange, onInv
             return setNotice('Publish this invitation before sharing guest links.');
         if (!list.length)
             return setNotice('There are no guests to send to.');
-        setQueue(list.filter((guest) => !guest.revoked).map((guest) => {
-            const link = guestLink(invitation, guest);
-            return { guest, message: reminder ? `Hi ${guest.name}, a friendly reminder to RSVP for ${invitation.title}: ${link}` : `Hi ${guest.name}, you're invited to ${invitation.title}! Please view your personal invitation and RSVP here: ${link}` };
-        }));
-        setQueueIndex(0);
+        const kind = reminder ? 'reminder' : 'invite';
+        setComposer({ kind, list: list.filter((guest) => !guest.revoked) });
+        setDraft(savedWhatsappMessage(invitation, kind));
     };
+    const draftProblem = !draft.trim() ? 'Write a message first.' : draft.length > MAX_WHATSAPP_MESSAGE_LENGTH ? `Keep the message to ${MAX_WHATSAPP_MESSAGE_LENGTH} characters or fewer.` : '';
+    /** Saves the wording with the invitation, so the next send starts from it. Returns whether it worked. */
+    async function saveMessage() {
+        if (!composer || draftProblem)
+            return false;
+        if (draft === savedWhatsappMessage(invitation, composer.kind))
+            return true;
+        setSavingMessage(true);
+        try {
+            const updated = await updateInvitation(invitation.id, { whatsappMessages: { [composer.kind]: draft } });
+            onInvitationChange?.(updated);
+            setNotice('Message saved.');
+            return true;
+        }
+        catch (cause) {
+            setNotice(cause instanceof Error ? cause.message : 'Could not save the message.');
+            return false;
+        }
+        finally {
+            setSavingMessage(false);
+        }
+    }
+    async function startSending() {
+        if (!composer || !(await saveMessage()))
+            return;
+        if (!composer.list.length) {
+            setComposer(null);
+            return setNotice('There are no guests to send to.');
+        }
+        setQueue(composer.list.map((guest) => ({ guest, message: fillWhatsappMessage(draft, { name: guest.name, title: invitation.title, link: guestLink(invitation, guest) }) })));
+        setQueueIndex(0);
+        setComposer(null);
+    }
     async function copyLink(guest) {
         if (!canShare)
             return setNotice('Publish this invitation before sharing guest links.');
@@ -181,7 +217,7 @@ export function InvitationManagement({ invitation, guests, onGuestsChange, onInv
             popup.opener = null;
         try {
             const link = guestLink(invitation, guest);
-            const message = `Hi ${guest.name}, you're invited to ${invitation.title}! Please RSVP here: ${link}`;
+            const message = fillWhatsappMessage(savedWhatsappMessage(invitation, 'invite'), { name: guest.name, title: invitation.title, link });
             const target = whatsappLink(guest, message);
             if (popup)
                 popup.location.href = target;
@@ -266,11 +302,39 @@ export function InvitationManagement({ invitation, guests, onGuestsChange, onInv
 
       {addOpen && <AddGuestsModal invitationId={invitation.id} invitationMaxPartySize={invitation.customData.maxPartySize} guests={guests} onClose={() => setAddOpen(false)} onAdded={(newGuests) => { onGuestsChange([...guests, ...newGuests]); setAddOpen(false); setNotice(`${newGuests.length} guest${newGuests.length === 1 ? '' : 's'} added.`); }}/>}
       {editing && <Modal title="Edit guest" onClose={() => setEditing(null)}><form onSubmit={saveGuest} className="space-y-4"><InputField label="Name" name="name" defaultValue={editing.name} required/><InputField label="Phone" name="phone" defaultValue={editing.phone} required/><InputField label="Email (optional)" name="email" type="email" defaultValue={(_a = editing.email) !== null && _a !== void 0 ? _a : ''}/><InputField label={`Maximum party size (invitation max ${(_b = invitation.customData.maxPartySize) !== null && _b !== void 0 ? _b : 6})`} name="maxPartySize" type="number" min={1} max={(_c = invitation.customData.maxPartySize) !== null && _c !== void 0 ? _c : 6} defaultValue={(_e = (_d = editing.maxPartySize) === null || _d === void 0 ? void 0 : _d.toString()) !== null && _e !== void 0 ? _e : ''}/><div className="flex justify-end gap-2"><button type="button" onClick={() => setEditing(null)} className="rounded-lg border border-[var(--iv-gold-soft)] px-4 py-2 text-sm">Cancel</button><button className="rounded-lg bg-[var(--iv-cream)] px-4 py-2 text-sm font-semibold text-[var(--iv-ivory)]">Save changes</button></div></form></Modal>}
-      {queue && <Modal title={queue.length ? `Send invitations · ${queueIndex + 1} of ${queue.length}` : 'Send invitations'} onClose={() => setQueue(null)}><div className="space-y-4"><p className="text-sm text-[var(--iv-muted)]">{(_f = queue[queueIndex]) === null || _f === void 0 ? void 0 : _f.guest.name}</p><div className="rounded-lg bg-[var(--iv-cream)] p-3 text-sm leading-6 text-[var(--iv-muted)]">{(_g = queue[queueIndex]) === null || _g === void 0 ? void 0 : _g.message}</div><div className="flex flex-wrap justify-end gap-2"><button onClick={() => setQueue(null)} className="rounded-lg border border-[var(--iv-gold-soft)] px-4 py-2 text-sm">Close</button><a target="_blank" rel="noreferrer" href={queue[queueIndex] ? whatsappLink(queue[queueIndex].guest, queue[queueIndex].message) : '#'} onClick={() => { if (queueIndex + 1 >= queue.length)
+      {composer && <MessageComposer kind={composer.kind} guests={composer.list} draft={draft} onDraftChange={setDraft} problem={draftProblem} saving={savingMessage} preview={(guest) => fillWhatsappMessage(draft, { name: guest?.name ?? 'Guest name', title: invitation.title, link: guest ? guestLink(invitation, guest) : 'https://…' })} onSave={() => void saveMessage()} onSend={() => void startSending()} onClose={() => setComposer(null)}/>}
+      {queue && <Modal title={queue.length ? `Send invitations · ${queueIndex + 1} of ${queue.length}` : 'Send invitations'} onClose={() => setQueue(null)}><div className="space-y-4"><p className="text-sm text-[var(--iv-muted)]">{(_f = queue[queueIndex]) === null || _f === void 0 ? void 0 : _f.guest.name}</p><div className="whitespace-pre-wrap break-words rounded-lg bg-[var(--iv-cream)] p-3 text-sm leading-6 text-[var(--iv-muted)]">{(_g = queue[queueIndex]) === null || _g === void 0 ? void 0 : _g.message}</div><div className="flex flex-wrap justify-end gap-2"><button onClick={() => setQueue(null)} className="rounded-lg border border-[var(--iv-gold-soft)] px-4 py-2 text-sm">Close</button><a target="_blank" rel="noreferrer" href={queue[queueIndex] ? whatsappLink(queue[queueIndex].guest, queue[queueIndex].message) : '#'} onClick={() => { if (queueIndex + 1 >= queue.length)
         setQueue(null);
     else
         setQueueIndex(queueIndex + 1); }} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-[var(--iv-ivory)]">Open WhatsApp</a><button onClick={() => queueIndex + 1 >= queue.length ? setQueue(null) : setQueueIndex(queueIndex + 1)} className="rounded-lg border border-[var(--iv-gold-soft)] px-4 py-2 text-sm">{queueIndex + 1 >= queue.length ? 'Finish' : 'Next guest →'}</button></div></div></Modal>}
     </section>);
+}
+/** Lets the owner reword the WhatsApp message before a bulk send, with a live preview for the first guest. */
+function MessageComposer({ kind, guests, draft, onDraftChange, problem, saving, preview, onSave, onSend, onClose }) {
+    const field = useRef(null);
+    const sample = guests[0];
+    function insertPlaceholder(token) {
+        const element = field.current;
+        const start = element?.selectionStart ?? draft.length;
+        const end = element?.selectionEnd ?? draft.length;
+        onDraftChange(`${draft.slice(0, start)}${token}${draft.slice(end)}`);
+        requestAnimationFrame(() => { element?.focus(); element?.setSelectionRange(start + token.length, start + token.length); });
+    }
+    return <Modal title={kind === 'reminder' ? 'Reminder message' : 'Invitation message'} onClose={onClose}><div className="space-y-4">
+      <p className="text-sm text-[var(--iv-muted)]">This message goes to {guests.length} guest{guests.length === 1 ? '' : 's'} on WhatsApp. Edit it if you like: it is saved for next time.</p>
+      <label className="block text-sm font-medium text-[var(--iv-muted)]">Message
+        <textarea ref={field} value={draft} onChange={(event) => onDraftChange(event.target.value)} rows={6} maxLength={MAX_WHATSAPP_MESSAGE_LENGTH} className="mt-1.5 w-full rounded-lg border border-[var(--iv-gold-soft)] bg-[var(--iv-ivory)] px-3 py-2.5 text-sm leading-6 text-[var(--iv-ink)] outline-none focus:border-[var(--iv-gold)]"/>
+      </label>
+      <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--iv-muted)]"><span>Insert:</span>{WHATSAPP_PLACEHOLDERS.map(([token, label]) => <button key={token} type="button" onClick={() => insertPlaceholder(token)} title={token} className="rounded-full border border-[var(--iv-gold-soft)] px-2.5 py-1 hover:bg-[var(--iv-cream)]">{label}</button>)}<span className="ml-auto">{draft.length}/{MAX_WHATSAPP_MESSAGE_LENGTH}</span></div>
+      <div><p className="text-xs font-medium uppercase tracking-wide text-[var(--iv-muted)]">Preview{sample ? ` for ${sample.name}` : ''}</p><p className="mt-1.5 whitespace-pre-wrap break-words rounded-lg bg-[var(--iv-cream)] p-3 text-sm leading-6 text-[var(--iv-muted)]">{preview(sample)}</p>{!/\{link\}/i.test(draft) && <p className="mt-1.5 text-xs text-[var(--iv-muted)]">The guest&apos;s personal link is added at the end.</p>}</div>
+      {problem && <p role="alert" className="text-sm text-rose-600">{problem}</p>}
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {draft !== DEFAULT_WHATSAPP_MESSAGES[kind] && <button type="button" onClick={() => onDraftChange(DEFAULT_WHATSAPP_MESSAGES[kind])} className="mr-auto text-sm text-[var(--iv-muted)] underline underline-offset-2">Use the standard message</button>}
+        <button type="button" onClick={onClose} className="rounded-lg border border-[var(--iv-gold-soft)] px-4 py-2 text-sm">Cancel</button>
+        <button type="button" onClick={onSave} disabled={saving || Boolean(problem)} className="rounded-lg border border-[var(--iv-gold-soft)] px-4 py-2 text-sm disabled:opacity-50">{saving ? 'Saving…' : 'Save message'}</button>
+        <button type="button" onClick={onSend} disabled={saving || Boolean(problem)} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Save and start sending</button>
+      </div>
+    </div></Modal>;
 }
 function StatusBadge({ status }) { const icon = status === 'attending' ? '✓' : status === 'not_attending' ? '×' : status === 'maybe' ? '?' : '·'; return <span className={`iv-status inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${statusClass(status)}`}><span aria-hidden="true">{icon}</span>{STATUS_LABEL[status]}</span>; }
 function formatDate(value) { return value ? new Date(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '—'; }

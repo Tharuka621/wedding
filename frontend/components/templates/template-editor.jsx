@@ -158,7 +158,7 @@ export function TemplateEditor({ template, invitation, packageCode: initialPacka
                 timeline: cleanTimeline(timeline),
             } : {}), (textFields.length ? {
                 texts: cleanTexts(textFields, texts),
-            } : {}), { colors, music: music || undefined, guestName: invitationType === 'personal' ? guestName.trim() : undefined });
+            } : {}), { colors, music: music || undefined, whatsappMessages: invitation?.customData?.whatsappMessages, guestName: invitationType === 'personal' ? guestName.trim() : undefined });
             if (adminFor) {
                 const title = eventTitle.trim() || hostNames;
                 const response = await fetch(invitation ? `/api/admin/invitations/${invitation.id}` : `/api/admin/users/${adminFor}/invitations`, {

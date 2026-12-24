@@ -45,6 +45,9 @@ test('WhatsApp URL, clipboard, revoked links, sending queues and email placehold
   await guestContext.close();
 
   await page.getByRole('button', { name: 'Send to all' }).click();
+  const composer = page.getByRole('dialog', { name: 'Invitation message' });
+  await expect(composer.getByRole('textbox', { name: 'Message' })).toHaveValue(/\{name\}.*\{link\}/);
+  await composer.getByRole('button', { name: 'Save and start sending' }).click();
   const queue = page.getByRole('dialog', { name: /Send invitations/ });
   await expect(queue).toHaveAttribute('aria-modal', 'true');
   await expect(page.getByText(/Send invitations · 1 of 11/)).toBeVisible();
@@ -57,7 +60,12 @@ test('WhatsApp URL, clipboard, revoked links, sending queues and email placehold
   await expect(queue).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Send reminder' }).click();
+  const reminderComposer = page.getByRole('dialog', { name: 'Reminder message' });
+  await reminderComposer.getByRole('textbox', { name: 'Message' }).fill('Dear {name}, please reply for {title}.');
+  await reminderComposer.getByRole('button', { name: 'Save and start sending' }).click();
   await expect(page.getByText('Send invitations · 1 of 4')).toBeVisible();
+  const savedInvitation = await (await page.request.get('/api/invitations/inv-001')).json() as { customData: { whatsappMessages?: { reminder?: string } } };
+  expect(savedInvitation.customData.whatsappMessages?.reminder).toBe('Dear {name}, please reply for {title}.');
   const reminder = page.getByRole('dialog', { name: /Send invitations/ });
   const reminderGuest = await reminder.locator('p.text-sm.text-gray-600').innerText();
   expect(guests.find((guest) => guest.name === reminderGuest)?.rsvpStatus).toBe('pending');
