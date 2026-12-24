@@ -167,8 +167,8 @@ if(h.charAt(0)==='#'){e.preventDefault();var t=h.length>1&&document.getElementBy
 else if(/^https?:/i.test(h)){a.target='_blank';a.rel='noopener noreferrer';}});
 })();`;
 
-export function buildTemplateDocument({ html, templateId, origin, data }) {
-  const assets = `${origin}/api/custom-templates/${encodeURIComponent(templateId)}/files/`;
+export function buildTemplateDocument({ html, templateId, origin, data, version }) {
+  const assets = `${origin}/api/custom-templates/${encodeURIComponent(templateId)}/files/${version ? `_v${version}/` : ''}`;
   const policy = [
     "default-src 'none'",
     `base-uri ${assets}`,

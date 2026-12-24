@@ -18,16 +18,24 @@ function parseRange(header, size) {
   return { start, end };
 }
 
+// Designs address their files as files/_v<version>/<path>, where the version changes with every upload.
+// Such an address always holds the same file, so Vercel's CDN can keep it and serve guests without the database.
+const VERSION_SEGMENT = /^_v[0-9a-z]{1,40}$/i;
+const CACHE_VERSIONED = 'public, max-age=31536000, s-maxage=31536000, immutable';
+const CACHE_UNVERSIONED = 'public, max-age=300';
+
 export async function GET(request, { params }) {
   const { id, path } = await params;
-  const asset = await dbAdapter.getCustomTemplateAsset(id, path.join('/'));
+  const versioned = path.length > 1 && VERSION_SEGMENT.test(path[0]);
+  const filePath = (versioned ? path.slice(1) : path).join('/');
+  const asset = await dbAdapter.getCustomTemplateAsset(id, filePath);
   if (!asset) return new Response('Not found.', { status: 404 });
 
   const data = asset.data;
   const size = data.byteLength;
   const headers = {
     'Content-Type': asset.contentType,
-    'Cache-Control': 'public, max-age=300',
+    'Cache-Control': versioned ? CACHE_VERSIONED : CACHE_UNVERSIONED,
     // Safari and iPhones only play video and audio from servers that answer byte-range requests.
     'Accept-Ranges': 'bytes',
     // The sandboxed frame has no origin, so fonts and module scripts need CORS.
@@ -37,14 +45,17 @@ export async function GET(request, { params }) {
     'X-Content-Type-Options': 'nosniff',
   };
 
-  const range = parseRange(request.headers.get('range'), size);
+  // "bytes=0-" asks for the whole file, so it gets the whole file as a normal, cacheable response.
+  const rangeHeader = request.headers.get('range');
+  const range = /^bytes=0-\s*$/.test(String(rangeHeader ?? '')) ? null : parseRange(rangeHeader, size);
   if (range?.unsatisfiable) {
-    return new Response(null, { status: 416, headers: { ...headers, 'Content-Range': `bytes */${size}` } });
+    return new Response(null, { status: 416, headers: { ...headers, 'Cache-Control': 'no-store', 'Content-Range': `bytes */${size}` } });
   }
   if (range) {
     return new Response(data.subarray(range.start, range.end + 1), {
       status: 206,
-      headers: { ...headers, 'Content-Range': `bytes ${range.start}-${range.end}/${size}`, 'Content-Length': String(range.end - range.start + 1) },
+      // A part of a file must never be cached in place of the whole file.
+      headers: { ...headers, 'Cache-Control': 'no-store', 'Content-Range': `bytes ${range.start}-${range.end}/${size}`, 'Content-Length': String(range.end - range.start + 1) },
     });
   }
   return new Response(data, { headers: { ...headers, 'Content-Length': String(size) } });

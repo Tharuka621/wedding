@@ -6,6 +6,19 @@ const MIN_HEIGHT = 480;
 const MAX_HEIGHT = 20000;
 const PREVIEW_DELAY_MS = 300;
 
+// One download per design per visit, shared by every place that shows it (thumbnails, previews, the invitation).
+const designRequests = new Map();
+function loadDesign(templateId) {
+  if (!designRequests.has(templateId)) {
+    const request = fetch(`/api/custom-templates/${encodeURIComponent(templateId)}`)
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error('unavailable'))));
+    // A failed download is tried again next time rather than remembered.
+    request.catch(() => designRequests.delete(templateId));
+    designRequests.set(templateId, request);
+  }
+  return designRequests.get(templateId);
+}
+
 /**
  * Shows an uploaded design in a sandboxed iframe. Without allow-same-origin the design runs as an
  * unknown origin, so its code cannot read this site's cookies, pages or logged-in APIs.
@@ -20,7 +33,8 @@ function readDesignSettings(message) {
 
 export function CustomTemplateFrame({ templateId, displayMode, onPhotoChange, onPhotoUploadStateChange, rsvpContent, onOpenRsvp, onDesignSettings, ...data }) {
   const frame = useRef(null);
-  const [html, setHtml] = useState(null);
+  const [design, setDesign] = useState(null);
+  const html = design?.html ?? null;
   const [failed, setFailed] = useState(false);
   const [srcDoc, setSrcDoc] = useState('');
   const [height, setHeight] = useState(MIN_HEIGHT);
@@ -29,9 +43,8 @@ export function CustomTemplateFrame({ templateId, displayMode, onPhotoChange, on
 
   useEffect(() => {
     let active = true;
-    fetch(`/api/custom-templates/${encodeURIComponent(templateId)}`)
-      .then((response) => (response.ok ? response.json() : Promise.reject(new Error('unavailable'))))
-      .then((result) => { if (active) setHtml(result.html); })
+    loadDesign(templateId)
+      .then((result) => { if (active) setDesign(result); })
       .catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, [templateId]);
@@ -39,7 +52,7 @@ export function CustomTemplateFrame({ templateId, displayMode, onPhotoChange, on
   useEffect(() => {
     if (html === null) return undefined;
     // displayMode lets a design skip intros, such as an envelope opening, in editor previews and thumbnails.
-    const build = () => setSrcDoc(buildTemplateDocument({ html, templateId, origin: window.location.origin, data: { ...JSON.parse(dataKey), displayMode: displayMode || 'public' } }));
+    const build = () => setSrcDoc(buildTemplateDocument({ html, version: design?.version, templateId, origin: window.location.origin, data: { ...JSON.parse(dataKey), displayMode: displayMode || 'public' } }));
     // Rebuilding reloads the frame, so wait for a pause in typing once it is showing.
     const timer = window.setTimeout(build, srcDoc ? PREVIEW_DELAY_MS : 0);
     return () => window.clearTimeout(timer);
@@ -67,7 +80,15 @@ export function CustomTemplateFrame({ templateId, displayMode, onPhotoChange, on
   }, [isThumbnail, onOpenRsvp, onDesignSettings]);
 
   if (failed) return <div className="grid min-h-48 place-items-center p-6 text-center text-sm text-stone-500">This invitation design is unavailable.</div>;
-  if (!srcDoc) return <div className="grid h-full min-h-48 place-items-center text-sm text-stone-500" role="status">Loading design…</div>;
+  // A soft, wordless card while the design arrives, so guests never see a "loading" message.
+  if (!srcDoc) {
+    return (
+      <div role="status" className={`grid h-full w-full place-items-center bg-[#f6efe4] ${isThumbnail ? 'min-h-48' : 'min-h-[480px]'}`}>
+        <span aria-hidden="true" className="text-3xl text-[#b08a3e]/60 motion-safe:animate-pulse">♡</span>
+        <span className="sr-only">Opening the invitation</span>
+      </div>
+    );
+  }
 
   const title = `${data.eventTitle || 'Invitation'} design`;
   if (isThumbnail) {

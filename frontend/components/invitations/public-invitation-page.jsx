@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { preload } from 'react-dom';
 import { isCustomTemplateId } from '@/lib/custom-template-render';
 import { submitCommonRsvp, submitRsvp } from '@/lib/invitations';
 import { getTemplate } from '@/components/templates/registry';
@@ -177,6 +178,9 @@ export function PublicInvitationPage({ invitation, guest: initialGuest }) {
     </main>;
     }
     const customDesign = isCustomTemplateId(invitation.templateId);
+    // Starts downloading an uploaded design with the page itself, before the page's scripts run.
+    if (customDesign)
+        preload(`/api/custom-templates/${encodeURIComponent(invitation.templateId)}`, { as: 'fetch', crossOrigin: 'anonymous' });
     const rsvpBelow = customDesign && (designSettings === null || designSettings === void 0 ? void 0 : designSettings.rsvpBelow);
     const accent = rsvpBelow ? designSettings.accent : undefined;
     const settingsPending = customDesign && designSettings === null;
