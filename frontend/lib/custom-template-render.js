@@ -159,8 +159,9 @@ function placeholderValues(data) {
 const FRAME_SCRIPT = `(function(){
 function send(){var b=document.body,d=document.documentElement;parent.postMessage({type:'invitation-frame-height',height:Math.ceil(Math.max(d.scrollHeight,b?b.scrollHeight:0))},'*');}
 addEventListener('load',send);
+// Sent on the events that count as a tap for sound (a finger lifting, a click, a key), so the page's music can start.
 function touched(){parent.postMessage({type:'invitation-interaction'},'*');}
-addEventListener('pointerdown',touched,true);addEventListener('keydown',touched,true);
+['pointerup','touchend','click','keydown'].forEach(function(t){addEventListener(t,touched,true);});
 addEventListener('DOMContentLoaded',function(){send();if(window.ResizeObserver&&document.body)new ResizeObserver(send).observe(document.body);});
 document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href');
 if(h.charAt(0)==='#'){e.preventDefault();var t=h.length>1&&document.getElementById(h.slice(1));if(t)t.scrollIntoView({behavior:'smooth'});}

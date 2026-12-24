@@ -15,32 +15,27 @@ export function InvitationMusic({ src, title, playLabel = 'Play music', pauseLab
         const element = audio.current;
         if (!element || !autoStart)
             return;
-        const start = () => {
-            if (stoppedByGuest.current || !element.paused)
-                return;
-            element.play().catch(() => { });
-        };
-        const firstInteraction = (event) => {
-            if (event.target instanceof Element && event.target.closest('[data-music-toggle]'))
-                return;
-            start();
-            remove();
-        };
-        // A tap inside the invitation design (such as on its envelope seal) arrives as this event from its frame.
-        const frameInteraction = () => {
+        // Browsers allow sound only after a tap: these events count as one (a finger lifting, a click, a key).
+        const TAP_EVENTS = ['pointerup', 'touchend', 'click', 'keydown'];
+        // Tries on every tap until the song plays; a refused try (such as on the first touch) is not the end.
+        const tryStart = () => {
             if (stoppedByGuest.current || !element.paused)
                 return;
             element.play().then(remove).catch(() => { });
         };
+        const pageTap = (event) => {
+            if (event.target instanceof Element && event.target.closest('[data-music-toggle]'))
+                return;
+            tryStart();
+        };
         const remove = () => {
-            document.removeEventListener('pointerdown', firstInteraction, true);
-            document.removeEventListener('keydown', firstInteraction, true);
-            window.removeEventListener('invitation-interaction', frameInteraction);
+            TAP_EVENTS.forEach((type) => document.removeEventListener(type, pageTap, true));
+            window.removeEventListener('invitation-interaction', tryStart);
         };
         element.play().then(remove).catch(() => {
-            document.addEventListener('pointerdown', firstInteraction, true);
-            document.addEventListener('keydown', firstInteraction, true);
-            window.addEventListener('invitation-interaction', frameInteraction);
+            TAP_EVENTS.forEach((type) => document.addEventListener(type, pageTap, true));
+            // A tap inside the invitation design (such as on its envelope seal) arrives as this event from its frame.
+            window.addEventListener('invitation-interaction', tryStart);
         });
         return () => { remove(); element.pause(); };
     }, [src, autoStart]);

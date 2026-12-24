@@ -187,9 +187,10 @@ export function PublicInvitationPage({ invitation, guest: initialGuest }) {
     const rsvpHidden = settingsPending || (rsvpBelow && !rsvpOpen);
     const narrowLayout = rsvpBelow || settingsPending;
     const fontFamily = language === 'si' ? 'var(--font-noto-sinhala), var(--font-outfit), sans-serif' : language === 'ta' ? 'var(--font-noto-tamil), var(--font-outfit), sans-serif' : 'var(--font-outfit), sans-serif';
-    return (<main lang={language} style={Object.assign({ fontFamily }, accent ? { '--iv-maroon': accent, '--iv-deep': shadeColor(accent, -0.32), '--iv-gold': accent, '--iv-gold-soft': shadeColor(accent, 0.62) } : {})} className="iv-public-page min-h-screen bg-[var(--iv-ivory)] px-4 py-6 text-[var(--iv-ink)] sm:px-8 sm:py-10">
+    return (<main lang={language} style={Object.assign({ fontFamily }, accent ? { '--iv-maroon': accent, '--iv-deep': shadeColor(accent, -0.32), '--iv-gold': accent, '--iv-gold-soft': shadeColor(accent, 0.62) } : {})} className={`iv-public-page min-h-screen bg-[var(--iv-ivory)] text-[var(--iv-ink)] sm:px-8 sm:py-10 ${narrowLayout ? 'px-0 py-0' : 'px-4 py-6'}`}>
       <div className={narrowLayout ? 'mx-auto grid max-w-[680px] items-start gap-6' : 'mx-auto grid max-w-6xl items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-10'}>
-        <section className="order-1 overflow-hidden rounded-2xl border border-[var(--iv-gold-soft)] bg-white shadow-2xl shadow-black/30" aria-label="Invitation design">
+        {/* On phones a design with its own RSVP fills the screen edge to edge; larger screens show it as a card. */}
+        <section className={`order-1 overflow-hidden bg-white sm:rounded-2xl sm:border sm:border-[var(--iv-gold-soft)] sm:shadow-2xl sm:shadow-black/30 ${narrowLayout ? '' : 'rounded-2xl border border-[var(--iv-gold-soft)] shadow-2xl shadow-black/30'}`} aria-label="Invitation design">
           <InvitationTemplate {...data} {...(customDesign ? { onOpenRsvp: openRsvp, onDesignSettings: setDesignSettings } : {})}/>
         </section>
         {!rsvpBelow && <div className={rsvpHidden ? 'order-2 hidden' : 'order-2'}>{rsvpPanel}</div>}
