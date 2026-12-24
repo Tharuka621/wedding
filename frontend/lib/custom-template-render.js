@@ -159,6 +159,8 @@ function placeholderValues(data) {
 const FRAME_SCRIPT = `(function(){
 function send(){var b=document.body,d=document.documentElement;parent.postMessage({type:'invitation-frame-height',height:Math.ceil(Math.max(d.scrollHeight,b?b.scrollHeight:0))},'*');}
 addEventListener('load',send);
+// The page tells the design its screen height, which a frame cannot measure; designs use it as var(--screen-height).
+addEventListener('message',function(e){if(e.source!==parent||!e.data||e.data.type!=='invitation-viewport')return;var h=Number(e.data.height);if(h>0)document.documentElement.style.setProperty('--screen-height',h+'px');});
 // Sent on the events that count as a tap for sound (a finger lifting, a click, a key), so the page's music can start.
 function touched(){parent.postMessage({type:'invitation-interaction'},'*');}
 ['pointerup','touchend','click','keydown'].forEach(function(t){addEventListener(t,touched,true);});

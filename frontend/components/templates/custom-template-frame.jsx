@@ -31,7 +31,7 @@ function readDesignSettings(message) {
   };
 }
 
-export function CustomTemplateFrame({ templateId, displayMode, onPhotoChange, onPhotoUploadStateChange, rsvpContent, onOpenRsvp, onDesignSettings, ...data }) {
+export function CustomTemplateFrame({ templateId, displayMode, fitScreen, onPhotoChange, onPhotoUploadStateChange, rsvpContent, onOpenRsvp, onDesignSettings, ...data }) {
   const frame = useRef(null);
   const [design, setDesign] = useState(null);
   const html = design?.html ?? null;
@@ -57,6 +57,20 @@ export function CustomTemplateFrame({ templateId, displayMode, onPhotoChange, on
     const timer = window.setTimeout(build, srcDoc ? PREVIEW_DELAY_MS : 0);
     return () => window.clearTimeout(timer);
   }, [html, templateId, dataKey, displayMode]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // On the guest's invitation the design learns the screen height, so an intro such as the envelope can fill it.
+  useEffect(() => {
+    const element = frame.current;
+    if (!fitScreen || isThumbnail || !element) return undefined;
+    const send = () => element.contentWindow?.postMessage({ type: 'invitation-viewport', height: window.innerHeight }, '*');
+    element.addEventListener('load', send);
+    window.addEventListener('resize', send);
+    send();
+    return () => {
+      element.removeEventListener('load', send);
+      window.removeEventListener('resize', send);
+    };
+  }, [fitScreen, isThumbnail, srcDoc]);
 
   useEffect(() => {
     if (isThumbnail) return undefined;

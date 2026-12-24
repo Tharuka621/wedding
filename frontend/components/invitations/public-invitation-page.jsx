@@ -191,7 +191,7 @@ export function PublicInvitationPage({ invitation, guest: initialGuest }) {
       <div className={narrowLayout ? 'mx-auto grid max-w-[680px] items-start gap-6' : 'mx-auto grid max-w-6xl items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-10'}>
         {/* On phones a design with its own RSVP fills the screen edge to edge; larger screens show it as a card. */}
         <section className={`order-1 overflow-hidden bg-white sm:rounded-2xl sm:border sm:border-[var(--iv-gold-soft)] sm:shadow-2xl sm:shadow-black/30 ${narrowLayout ? '' : 'rounded-2xl border border-[var(--iv-gold-soft)] shadow-2xl shadow-black/30'}`} aria-label="Invitation design">
-          <InvitationTemplate {...data} {...(customDesign ? { onOpenRsvp: openRsvp, onDesignSettings: setDesignSettings } : {})}/>
+          <InvitationTemplate {...data} {...(customDesign ? { onOpenRsvp: openRsvp, onDesignSettings: setDesignSettings, fitScreen: true } : {})}/>
         </section>
         {!rsvpBelow && <div className={rsvpHidden ? 'order-2 hidden' : 'order-2'}>{rsvpPanel}</div>}
       </div>

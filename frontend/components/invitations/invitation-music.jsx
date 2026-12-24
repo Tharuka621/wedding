@@ -56,7 +56,8 @@ export function InvitationMusic({ src, title, playLabel = 'Play music', pauseLab
         return null;
     const label = playing ? pauseLabel : playLabel;
     return (<>
-      <audio ref={audio} src={src} loop preload="auto" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => setFailed(true)}/>
+      {/* Only the song's details load up front, so the song doesn't slow the invitation; it streams once it plays. */}
+      <audio ref={audio} src={src} loop preload="metadata" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => setFailed(true)}/>
       <button type="button" data-music-toggle onClick={toggle} aria-pressed={playing} aria-label={title ? `${label}: ${title}` : label} title={label} className="fixed bottom-5 right-5 z-50 grid h-14 w-14 place-items-center rounded-full border border-[var(--iv-gold-soft)] bg-[var(--iv-maroon)] text-[var(--iv-ivory)] shadow-xl shadow-black/30 transition hover:bg-[var(--iv-deep)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--iv-gold)]">
         {playing && <span aria-hidden="true" className="absolute inset-0 rounded-full border-2 border-[var(--iv-gold)] motion-safe:animate-ping opacity-40"/>}
         <span aria-hidden="true" className="relative grid place-items-center">
