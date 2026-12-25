@@ -31,28 +31,36 @@ function readDesignSettings(message) {
   };
 }
 
-export function CustomTemplateFrame({ templateId, displayMode, fitScreen, onPhotoChange, onPhotoUploadStateChange, rsvpContent, onOpenRsvp, onDesignSettings, ...data }) {
+const buildDocument = (design, templateId, origin, dataKey, displayMode) => buildTemplateDocument({
+  html: design.html, version: design.version, templateId, origin,
+  data: { ...JSON.parse(dataKey), displayMode: displayMode || 'public' },
+});
+
+/** initialDesign ({ html, version, origin }) puts the design in the server's response; without it the browser fetches it. */
+export function CustomTemplateFrame({ templateId, initialDesign, displayMode, fitScreen, onPhotoChange, onPhotoUploadStateChange, rsvpContent, onOpenRsvp, onDesignSettings, ...data }) {
   const frame = useRef(null);
-  const [design, setDesign] = useState(null);
+  const [design, setDesign] = useState(initialDesign ?? null);
   const html = design?.html ?? null;
   const [failed, setFailed] = useState(false);
-  const [srcDoc, setSrcDoc] = useState('');
-  const [height, setHeight] = useState(MIN_HEIGHT);
   const isThumbnail = displayMode === 'thumbnail';
   const dataKey = JSON.stringify(data);
+  const [srcDoc, setSrcDoc] = useState(() => (initialDesign ? buildDocument(initialDesign, templateId, initialDesign.origin, dataKey, displayMode) : ''));
+  // Until the design reports its height, a full-screen intro gets the screen's height (up to its own largest size).
+  const [height, setHeight] = useState(fitScreen ? 'min(100svh, 782px)' : MIN_HEIGHT);
 
   useEffect(() => {
+    if (initialDesign) return undefined;
     let active = true;
     loadDesign(templateId)
       .then((result) => { if (active) setDesign(result); })
       .catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
-  }, [templateId]);
+  }, [templateId, initialDesign]);
 
   useEffect(() => {
     if (html === null) return undefined;
     // displayMode lets a design skip intros, such as an envelope opening, in editor previews and thumbnails.
-    const build = () => setSrcDoc(buildTemplateDocument({ html, version: design?.version, templateId, origin: window.location.origin, data: { ...JSON.parse(dataKey), displayMode: displayMode || 'public' } }));
+    const build = () => setSrcDoc(buildDocument(design, templateId, window.location.origin, dataKey, displayMode));
     // Rebuilding reloads the frame, so wait for a pause in typing once it is showing.
     const timer = window.setTimeout(build, srcDoc ? PREVIEW_DELAY_MS : 0);
     return () => window.clearTimeout(timer);
@@ -90,6 +98,13 @@ export function CustomTemplateFrame({ templateId, displayMode, fitScreen, onPhot
       }
     };
     window.addEventListener('message', onMessage);
+    // Messages the design sent before this code ran (see FrameMessageBuffer).
+    const early = window.__frameMessages;
+    if (early) {
+      early.stop();
+      delete window.__frameMessages;
+      early.list.forEach(onMessage);
+    }
     return () => window.removeEventListener('message', onMessage);
   }, [isThumbnail, onOpenRsvp, onDesignSettings]);
 
@@ -112,5 +127,5 @@ export function CustomTemplateFrame({ templateId, displayMode, fitScreen, onPhot
       </div>
     );
   }
-  return <iframe ref={frame} title={title} srcDoc={srcDoc} sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-top-navigation-to-custom-protocols" allow="autoplay" loading="lazy" style={{ height }} className="block w-full border-0"/>;
+  return <iframe ref={frame} title={title} srcDoc={srcDoc} sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-top-navigation-to-custom-protocols" allow="autoplay" loading={fitScreen ? 'eager' : 'lazy'} style={{ height }} className="block w-full border-0"/>;
 }

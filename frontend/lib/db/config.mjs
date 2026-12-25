@@ -25,6 +25,8 @@ export function connectionOptions(env = process.env) {
   return {
     ...base,
     ssl: useTls ? { minVersion: 'TLSv1.2', rejectUnauthorized: true } : undefined,
+    // MySQL 8 may send its login key without TLS. That is safe on this computer, so it is allowed only there.
+    ...(LOCAL_HOSTS.has(host) && !useTls ? { allowPublicKeyRetrieval: true } : {}),
     charset: 'utf8mb4_unicode_ci',
     timezone: 'Z',
   };

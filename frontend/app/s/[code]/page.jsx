@@ -1,15 +1,16 @@
 import { headers } from 'next/headers';
 import { PublicInvitationPage } from '@/components/invitations/public-invitation-page';
+import { FrameMessageBuffer } from '@/components/invitations/frame-message-buffer';
 import { resolveGuestLink } from '@/lib/links';
-import { dbAdapter } from '@/lib/db';
+import { guestByCode, invitationById, publicDesign } from '@/lib/server/public-invitation';
 import { allowRateLimit } from '@/lib/rate-limit';
 function notFoundPage() {
     return <main className="iv-state-page"><div className="iv-state-icon" aria-hidden="true">✉</div><p className="iv-kicker">Invitely</p><h1>Invitation not available</h1><p>This invitation link may be incorrect or no longer available. Please check the link or contact your host.</p></main>;
 }
 export async function generateMetadata({ params }) {
     const { code } = await params;
-    const guest = await dbAdapter.getGuestByCode(code);
-    const invitation = guest && !guest.revoked ? await dbAdapter.getInvitation(guest.invitationId) : null;
+    const guest = await guestByCode(code);
+    const invitation = guest && !guest.revoked ? await invitationById(guest.invitationId) : null;
     if (!guest || !invitation || invitation.status !== 'published')
         return {
             title: 'Invitation not available',
@@ -43,5 +44,6 @@ export default async function Page({ params }) {
         partySize: resolved.guest.partySize, rsvpMessage: resolved.guest.rsvpMessage,
         maxPartySize: resolved.guest.maxPartySize, openedAt: resolved.guest.openedAt, respondedAt: resolved.guest.respondedAt,
     };
-    return <PublicInvitationPage invitation={invitation} guest={guest}/>;
+    const design = await publicDesign(invitation.templateId);
+    return <>{design && <FrameMessageBuffer />}<PublicInvitationPage invitation={invitation} guest={guest} design={design}/></>;
 }

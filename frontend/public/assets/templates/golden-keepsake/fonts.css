@@ -1,35 +1,61 @@
+/* Small Latin files first; the full .ttf files load only for other alphabets. */
 @font-face {
   font-family: 'Cormorant Infant';
   font-style: italic;
   font-weight: 400;
   font-display: swap;
-  src: url(/assets/templates/golden-keepsake/cormorant-infant-italic-400.ttf) format('truetype');
-}
+  src: url(/assets/templates/golden-keepsake/cormorant-infant-italic-400.woff2) format('woff2');unicode-range:U+0000-024F,U+02BB-02DD,U+1E00-1EFF,U+2000-206F,U+20A0-20CF,U+2100-214F,U+2190-2193,U+2212,U+2215}
+@font-face {
+  font-family: 'Cormorant Infant';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/assets/templates/golden-keepsake/cormorant-infant-italic-400.ttf) format('truetype');unicode-range:U+0250-02BA,U+02DE-1DFF,U+1F00-1FFF}
 @font-face {
   font-family: 'Cormorant Infant';
   font-style: italic;
   font-weight: 500;
   font-display: swap;
-  src: url(/assets/templates/golden-keepsake/cormorant-infant-italic-500.ttf) format('truetype');
-}
+  src: url(/assets/templates/golden-keepsake/cormorant-infant-italic-500.woff2) format('woff2');unicode-range:U+0000-024F,U+02BB-02DD,U+1E00-1EFF,U+2000-206F,U+20A0-20CF,U+2100-214F,U+2190-2193,U+2212,U+2215}
+@font-face {
+  font-family: 'Cormorant Infant';
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url(/assets/templates/golden-keepsake/cormorant-infant-italic-500.ttf) format('truetype');unicode-range:U+0250-02BA,U+02DE-1DFF,U+1F00-1FFF}
 @font-face {
   font-family: 'Cormorant Infant';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url(/assets/templates/golden-keepsake/cormorant-infant-normal-400.ttf) format('truetype');
-}
+  src: url(/assets/templates/golden-keepsake/cormorant-infant-normal-400.woff2) format('woff2');unicode-range:U+0000-024F,U+02BB-02DD,U+1E00-1EFF,U+2000-206F,U+20A0-20CF,U+2100-214F,U+2190-2193,U+2212,U+2215}
+@font-face {
+  font-family: 'Cormorant Infant';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/assets/templates/golden-keepsake/cormorant-infant-normal-400.ttf) format('truetype');unicode-range:U+0250-02BA,U+02DE-1DFF,U+1F00-1FFF}
 @font-face {
   font-family: 'Cormorant Infant';
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url(/assets/templates/golden-keepsake/cormorant-infant-normal-500.ttf) format('truetype');
-}
+  src: url(/assets/templates/golden-keepsake/cormorant-infant-normal-500.woff2) format('woff2');unicode-range:U+0000-024F,U+02BB-02DD,U+1E00-1EFF,U+2000-206F,U+20A0-20CF,U+2100-214F,U+2190-2193,U+2212,U+2215}
+@font-face {
+  font-family: 'Cormorant Infant';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(/assets/templates/golden-keepsake/cormorant-infant-normal-500.ttf) format('truetype');unicode-range:U+0250-02BA,U+02DE-1DFF,U+1F00-1FFF}
 @font-face {
   font-family: 'Forum';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url(/assets/templates/golden-keepsake/forum-normal-400.ttf) format('truetype');
-}
+  src: url(/assets/templates/golden-keepsake/forum-normal-400.woff2) format('woff2');unicode-range:U+0000-024F,U+02BB-02DD,U+1E00-1EFF,U+2000-206F,U+20A0-20CF,U+2100-214F,U+2190-2193,U+2212,U+2215}
+@font-face {
+  font-family: 'Forum';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/assets/templates/golden-keepsake/forum-normal-400.ttf) format('truetype');unicode-range:U+0250-02BA,U+02DE-1DFF,U+1F00-1FFF}

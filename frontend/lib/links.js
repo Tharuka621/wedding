@@ -1,6 +1,8 @@
 import 'server-only';
+import { after } from 'next/server';
 import { customAlphabet } from 'nanoid';
 import { dbAdapter } from '@/lib/db';
+import { guestByCode, invitationById, invitationBySlug } from '@/lib/server/public-invitation';
 const randomCode = customAlphabet('23456789abcdefghjkmnpqrstuvwxyz');
 function slugify(title) {
     return title.toLowerCase().trim().replace(/[^\w\s-]/g, '').replace(/[\s_-]+/g, '-').replace(/^-+|-+$/g, '') || 'invitation';
@@ -58,16 +60,19 @@ export async function createGuestsWithLinks(invitationId, inputs) {
     throw new Error('Could not allocate unique guest codes. Try again.');
 }
 export async function resolveCommonLink(slug) {
-    const invitation = await dbAdapter.getInvitationBySlug(slug);
+    const invitation = await invitationBySlug(slug);
     return invitation?.status === 'published' ? invitation : null;
 }
 export async function resolveGuestLink(code) {
-    const foundGuest = await dbAdapter.getGuestByCode(code);
+    const foundGuest = await guestByCode(code);
     if (!foundGuest || foundGuest.revoked)
         return null;
-    const invitation = await dbAdapter.getInvitation(foundGuest.invitationId);
+    const invitation = await invitationById(foundGuest.invitationId);
     if (!invitation || invitation.status !== 'published')
         return null;
-    const guest = await dbAdapter.markGuestOpened(foundGuest.id);
-    return guest ? { guest, invitation } : null;
+    if (foundGuest.openedAt)
+        return { guest: foundGuest, invitation };
+    // Recorded after the page is sent, so the guest does not wait for it.
+    after(() => dbAdapter.markGuestOpened(foundGuest.id));
+    return { guest: { ...foundGuest, openedAt: new Date().toISOString() }, invitation };
 }

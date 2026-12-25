@@ -1,6 +1,5 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { preload } from 'react-dom';
 import { isCustomTemplateId } from '@/lib/custom-template-render';
 import { submitCommonRsvp, submitRsvp } from '@/lib/invitations';
 import { getTemplate } from '@/components/templates/registry';
@@ -17,7 +16,7 @@ function shadeColor(hex, amount) {
     });
     return `#${channels.join('')}`;
 }
-export function PublicInvitationPage({ invitation, guest: initialGuest }) {
+export function PublicInvitationPage({ invitation, guest: initialGuest, design }) {
     var _a, _b, _d, _e;
     const [guest, setGuest] = useState(initialGuest !== null && initialGuest !== void 0 ? initialGuest : null);
     const [guestName, setGuestName] = useState((_a = initialGuest === null || initialGuest === void 0 ? void 0 : initialGuest.name) !== null && _a !== void 0 ? _a : '');
@@ -178,9 +177,6 @@ export function PublicInvitationPage({ invitation, guest: initialGuest }) {
     </main>;
     }
     const customDesign = isCustomTemplateId(invitation.templateId);
-    // Starts downloading an uploaded design with the page itself, before the page's scripts run.
-    if (customDesign)
-        preload(`/api/custom-templates/${encodeURIComponent(invitation.templateId)}`, { as: 'fetch', crossOrigin: 'anonymous' });
     const rsvpBelow = customDesign && (designSettings === null || designSettings === void 0 ? void 0 : designSettings.rsvpBelow);
     const accent = rsvpBelow ? designSettings.accent : undefined;
     const settingsPending = customDesign && designSettings === null;
@@ -191,7 +187,7 @@ export function PublicInvitationPage({ invitation, guest: initialGuest }) {
       <div className={narrowLayout ? 'mx-auto grid max-w-[680px] items-start gap-6' : 'mx-auto grid max-w-6xl items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-10'}>
         {/* On phones a design with its own RSVP fills the screen edge to edge; larger screens show it as a card. */}
         <section className={`order-1 overflow-hidden bg-white sm:rounded-2xl sm:border sm:border-[var(--iv-gold-soft)] sm:shadow-2xl sm:shadow-black/30 ${narrowLayout ? '' : 'rounded-2xl border border-[var(--iv-gold-soft)] shadow-2xl shadow-black/30'}`} aria-label="Invitation design">
-          <InvitationTemplate {...data} {...(customDesign ? { onOpenRsvp: openRsvp, onDesignSettings: setDesignSettings, fitScreen: true } : {})}/>
+          <InvitationTemplate {...data} {...(customDesign ? { initialDesign: design, onOpenRsvp: openRsvp, onDesignSettings: setDesignSettings, fitScreen: true } : {})}/>
         </section>
         {!rsvpBelow && <div className={rsvpHidden ? 'order-2 hidden' : 'order-2'}>{rsvpPanel}</div>}
       </div>
