@@ -1,6 +1,7 @@
 import { GOLDEN_PHOTO_SLOTS } from './wedding-golden';
 import { MUSIC_URL_PATTERN } from './music';
 import { validateWhatsappMessages } from './whatsapp-messages';
+import { isRsvpClosed } from './rsvp-rules';
 export function isRecord(value) {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -39,6 +40,21 @@ export function validateGuestPatch(value, invitationLimit) {
     if (value.maxPartySize !== undefined && value.maxPartySize !== null && (!Number.isInteger(value.maxPartySize) || Number(value.maxPartySize) < 1 || Number(value.maxPartySize) > invitationLimit))
         return `Guest party-size limit must be between 1 and ${invitationLimit}.`;
     return null;
+}
+/** A reply the host records for a guest. 'pending' puts the guest back to "No reply". */
+export function validateHostRsvp(value, partyLimit) {
+    if (value.rsvpStatus === 'pending')
+        return null;
+    return validateRsvp({ rsvpStatus: value.rsvpStatus, partySize: value.partySize }, partyLimit);
+}
+/** A new reply-by date must be a real date whose replies are still open. */
+export function validateNewRsvpDeadline(value) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value))
+        return 'Choose a valid date.';
+    const date = new Date(`${value}T00:00:00Z`);
+    if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value)
+        return 'Choose a valid date.';
+    return isRsvpClosed(value) ? 'Choose today or a later date.' : null;
 }
 export function validateRsvp(value, partyLimit, common = false) {
     if (!isRecord(value))

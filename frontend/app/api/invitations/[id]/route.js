@@ -1,7 +1,7 @@
 import { dbAdapter } from '@/lib/db';
 import { apiErrorResponse } from '@/lib/api-errors';
 import { isAuthFailure, requireInvitationOwner } from '@/lib/api-auth';
-import { isRecord, validateInvitationCustomData } from '@/lib/api-validation';
+import { isRecord, validateInvitationCustomData, validateNewRsvpDeadline } from '@/lib/api-validation';
 import { getPayment } from '@/lib/server/payments';
 import { validateWhatsappMessages } from '@/lib/whatsapp-messages';
 export async function GET(_request, { params }) {
@@ -40,12 +40,19 @@ export async function PATCH(request, { params }) {
             ('userId' in body && body.userId !== owner.id)) {
             return Response.json({ error: 'Invalid invitation update. Check field types and maximum lengths.' }, { status: 400 });
         }
+        const invalidDeadline = 'rsvpDeadline' in body ? validateNewRsvpDeadline(body.rsvpDeadline) : null;
+        if (invalidDeadline)
+            return Response.json({ error: invalidDeadline }, { status: 400 });
         const patch = Object.fromEntries(['title', 'templateId', 'type', 'status', 'slug', 'customData'].filter((key) => key in body).map((key) => [key, body[key]]));
-        // The WhatsApp wording is saved on its own, so the owner doesn't resend the whole invitation and its photos.
-        if ('whatsappMessages' in body) {
+        // The WhatsApp wording and the RSVP deadline are saved on their own, so the owner doesn't resend the whole invitation and its photos.
+        if ('whatsappMessages' in body || 'rsvpDeadline' in body) {
             const current = await dbAdapter.getInvitation(id);
             const customData = patch.customData ?? current?.customData ?? {};
-            patch.customData = { ...customData, whatsappMessages: { ...customData.whatsappMessages, ...body.whatsappMessages } };
+            patch.customData = {
+                ...customData,
+                ...('whatsappMessages' in body ? { whatsappMessages: { ...customData.whatsappMessages, ...body.whatsappMessages } } : {}),
+                ...('rsvpDeadline' in body ? { rsvpDeadline: body.rsvpDeadline } : {}),
+            };
         }
         const updated = await dbAdapter.updateInvitation(id, patch);
         return updated ? Response.json(updated) : Response.json({ error: 'Invitation not found.' }, { status: 404 });
