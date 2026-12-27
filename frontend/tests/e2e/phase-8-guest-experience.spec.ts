@@ -18,7 +18,7 @@ test('common invitation works in an unauthenticated mobile profile and stores th
   await guestPage.getByRole('button', { name: 'Send RSVP' }).click();
   await expect(name).toHaveJSProperty('validity.valueMissing', true);
   await name.fill('Common Link Guest');
-  await guestPage.getByLabel('Party size').selectOption('3');
+  await guestPage.getByLabel('Guest count').selectOption('3');
   await guestPage.getByLabel('Message (optional)').fill('See you soon!');
   await guestPage.getByRole('button', { name: 'Send RSVP' }).click();
   await expect(guestPage.getByRole('status')).toContainText('Your response is saved');
@@ -55,7 +55,7 @@ test('personal invitation locks the guest name, records first open once, and sup
   const guestList = async () => await (await page.request.get('/api/invitations/inv-001/guests')).json() as Array<{ id: string; openedAt?: string; respondedAt?: string; rsvpStatus: string; partySize?: number; rsvpMessage?: string }>;
   const firstOpenedAt = (await guestList()).find((guest) => guest.id === created.id)?.openedAt;
   expect(firstOpenedAt).toBeTruthy();
-  await guestPage.getByLabel('Party size').selectOption('2');
+  await guestPage.getByLabel('Guest count').selectOption('2');
   await guestPage.getByLabel('Message (optional)').fill('We will be there.');
   await guestPage.getByRole('button', { name: 'Update my RSVP' }).click();
   await expect(guestPage.getByRole('status')).toContainText('Your response is saved');

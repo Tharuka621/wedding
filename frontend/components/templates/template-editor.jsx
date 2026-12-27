@@ -266,7 +266,7 @@ export function TemplateEditor({ template, invitation, packageCode: initialPacka
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Field label="RSVP deadline (optional)" type="date" value={rsvpDeadline} onChange={(value) => { setRsvpDeadline(value); setDirty(true); }}/>
-              <label className="block text-sm font-medium">Maximum party size<select value={maxPartySize} onChange={(event) => { setMaxPartySize(Number(event.target.value)); setDirty(true); }} className="mt-1.5 w-full rounded-lg border border-[var(--iv-gold-soft)] bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--iv-maroon)]">{Array.from({ length: 20 }, (_, index) => index + 1).map((size) => <option key={size} value={size}>{size} {size === 1 ? 'person' : 'people'}</option>)}</select></label>
+              <label className="block text-sm font-medium">Maximum guest count<select value={maxPartySize} onChange={(event) => { setMaxPartySize(Number(event.target.value)); setDirty(true); }} className="mt-1.5 w-full rounded-lg border border-[var(--iv-gold-soft)] bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--iv-maroon)]">{Array.from({ length: 20 }, (_, index) => index + 1).map((size) => <option key={size} value={size}>{size} {size === 1 ? 'person' : 'people'}</option>)}</select></label>
             </div>
             {usesParents && <>
               <Field label="Bride's parents (optional)" value={firstParents} onChange={(value) => { setFirstParents(value); setDirty(true); }} placeholder="e.g. Mr. Sisira Jayarathna & Mrs. Pushpa Thennakoon"/>

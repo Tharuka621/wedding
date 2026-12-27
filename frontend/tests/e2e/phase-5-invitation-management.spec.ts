@@ -20,7 +20,7 @@ test('management KPIs, search and RSVP filters match the seeded guest data', asy
   } else {
     const firstGuestCard = page.locator('div.md\\:hidden article').first();
     await expect(firstGuestCard).toBeVisible();
-    await expect(firstGuestCard.getByText('Party size', { exact: true })).toBeVisible();
+    await expect(firstGuestCard.getByText('Guest count', { exact: true })).toBeVisible();
   }
 
   const search = page.getByRole('searchbox', { name: 'Search guests by name' });

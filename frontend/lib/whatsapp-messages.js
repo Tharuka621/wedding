@@ -2,7 +2,7 @@
 // invitation (customData.whatsappMessages); {name}, {title} and {link} are filled in for each guest.
 
 export const WHATSAPP_MESSAGE_KINDS = ['invite', 'reminder'];
-// wa.me links put the message in the address, which phones cut off past a few thousand characters.
+// WhatsApp links put the message in the address, which phones cut off past a few thousand characters.
 export const MAX_WHATSAPP_MESSAGE_LENGTH = 1000;
 
 export const DEFAULT_WHATSAPP_MESSAGES = {
@@ -34,4 +34,9 @@ export function fillWhatsappMessage(template, { name, title, link }) {
     const values = { name: name ?? '', title: title ?? '', link: link ?? '' };
     const filled = String(template).replace(/\{(name|title|link)\}/gi, (_, key) => values[key.toLowerCase()]);
     return /\{link\}/i.test(template) || !link ? filled : `${filled.trimEnd()}\n${link}`;
+}
+
+/** Opens a WhatsApp chat with the message ready. Not wa.me: its redirect replaces emojis with question marks. */
+export function whatsappUrl(phone, message) {
+    return `https://api.whatsapp.com/send?phone=${String(phone).replace(/\D/g, '')}&text=${encodeURIComponent(message)}`;
 }

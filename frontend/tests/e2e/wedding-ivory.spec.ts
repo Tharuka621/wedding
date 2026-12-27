@@ -57,7 +57,7 @@ test('ivory wedding template edits, opens its envelope and persists guest replie
     expect(dimensions.width).toBeLessThanOrEqual(dimensions.viewport);
     await guestPage.screenshot({ path: testInfo.outputPath('invitation.png'), fullPage: true });
     await guestPage.getByLabel('Your name', { exact: true }).fill('Ivory Template Guest');
-    await guestPage.getByLabel('Party size').selectOption('2');
+    await guestPage.getByLabel('Guest count').selectOption('2');
     await guestPage.getByRole('button', { name: 'Send RSVP', exact: true }).click();
     await expect(guestPage.getByRole('status')).toContainText('Your response is saved');
     const guests = await (await page.request.get(`/api/invitations/${invitation.id}/guests`)).json() as Array<{ name: string; partySize: number; rsvpStatus: string }>;

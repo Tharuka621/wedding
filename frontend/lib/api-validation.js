@@ -62,9 +62,9 @@ export function validateRsvp(value, partyLimit, common = false) {
     if (!['attending', 'not_attending', 'maybe'].includes(String(value.rsvpStatus)))
         return 'Choose a valid RSVP response.';
     if (value.rsvpStatus === 'attending' && (!Number.isInteger(value.partySize) || Number(value.partySize) < 1 || Number(value.partySize) > partyLimit))
-        return `Party size must be between 1 and ${partyLimit}.`;
+        return `Guest count must be between 1 and ${partyLimit}.`;
     if (value.rsvpStatus !== 'attending' && value.partySize !== undefined && (!Number.isInteger(value.partySize) || Number(value.partySize) !== 0))
-        return 'Party size must be zero unless attending.';
+        return 'Guest count must be zero unless attending.';
     if (value.rsvpMessage !== undefined && !text(value.rsvpMessage, 1000))
         return 'RSVP message must be 1000 characters or fewer.';
     if (common) {

@@ -15,7 +15,7 @@ const sample = { hostNames: 'Amaya & Dilan', eventTitle: 'Wedding Celebration', 
 const faqs = [
     ['What are personal links?', 'Each guest can receive a unique invitation link addressed to them. You can also share one common link with everyone.'],
     ['Do guests need an account?', 'No. Guests can open their invitation and respond without creating an account.'],
-    ['How does WhatsApp sending work?', 'A wa.me link opens WhatsApp with your invitation message ready. You review it and tap send.'],
+    ['How does WhatsApp sending work?', 'A link opens WhatsApp with your invitation message ready. You review it and tap send.'],
     ['How does RSVP tracking work?', 'Guest responses appear together in your invitation dashboard so you can see who is attending, declined, or still pending.'],
     ['Can I add many guests at once?', 'Yes. Add several names by pasting a list, or import a guest list from a CSV file.'],
     ['Is guest data private?', 'Your guest list is associated with your invitation and account. Only share invitation links with the people you intend to invite.'],

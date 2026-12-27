@@ -24,7 +24,8 @@ test('WhatsApp URL, clipboard, revoked links, sending queues and email placehold
   const waUrl = await page.evaluate(() => window.localStorage.getItem('__qa_wa_target'));
   expect(waUrl).toBeTruthy();
   const parsedWa = new URL(waUrl!);
-  expect(parsedWa.origin + parsedWa.pathname).toBe(`https://wa.me/${kumari.phone.replace(/\D/g, '')}`);
+  expect(parsedWa.origin + parsedWa.pathname).toBe('https://api.whatsapp.com/send');
+  expect(parsedWa.searchParams.get('phone')).toBe(kumari.phone.replace(/\D/g, ''));
   const waMessage = parsedWa.searchParams.get('text')!;
   expect(waMessage).toContain(kumari.name);
   expect(waMessage).toContain(`/s/${kumari.code}`);

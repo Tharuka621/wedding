@@ -1,7 +1,7 @@
 export const guestMessages = {
     en: {
         playMusic: 'Play music', pauseMusic: 'Pause music', language: 'Language', youAreInvited: 'You’re invited', rsvpQuestion: 'Will you attend?', attending: 'Attending',
-        notAttending: 'Not attending', maybe: 'Maybe', partySize: 'Party size', message: 'Message (optional)',
+        notAttending: 'Not attending', maybe: 'Maybe', partySize: 'Guest count', message: 'Message (optional)',
         name: 'Your name', phone: 'Phone (optional)', sendRsvp: 'Send RSVP', updateRsvp: 'Update my RSVP', saving: 'Saving…',
         attendingNote: 'Can’t wait to celebrate with you', notAttendingNote: 'Sending love from afar', close: 'Close', thankYou: 'Thank you', responseSaved: 'Your response is saved', changeAnswer: 'Change my answer', cancel: 'Cancel',
         closed: 'RSVP closed', closedDescription: 'The RSVP deadline has passed.', existingAnswer: 'Your existing answer',
